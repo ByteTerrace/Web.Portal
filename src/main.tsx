@@ -21,7 +21,7 @@ const configuration: Configuration = {
     authority:
       "https://login.microsoftonline.com/e09734be-ca09-41ec-b70d-98f5536fb774",
     clientCapabilities: [],
-    clientId: "109a5e05-cb41-4fd2-922d-1af71de02edc",
+    clientId: "e6a7ab9f-19af-4eb0-b23f-a5bde0f90eb7",
     protocolMode: ProtocolMode.AAD,
     redirectUri: "/",
   },
