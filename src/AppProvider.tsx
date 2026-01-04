@@ -20,6 +20,7 @@ type AppContext = {
   activeAccount: AccountInfo | null;
   isReady: boolean;
   getBlobServiceClient: (containerUrl: string) => BlobServiceClient;
+  getGenericClient: () => GenericClient;
   getGraphClient: () => Client;
   getResourceManagementClient: (
     subscriptionId: string
@@ -29,32 +30,75 @@ type AppContext = {
   signOut: () => Promise<void>;
 };
 
-class IncrementalConsentProvider extends AuthCodeMSALBrowserAuthenticationProvider {
+let isRedirecting = false;
+
+class GenericClient {
+  private readonly tokenCredential: TokenCredential;
+
+  constructor(tokenCredential: TokenCredential) {
+    this.tokenCredential = tokenCredential;
+  }
+
+  async fetch(
+    input: string | URL | Request,
+    request: RequestInit,
+    scopes: string[]
+  ): Promise<Response> {
+    const headers = new Headers(request.headers);
+
+    if (!headers.has("Authorization")) {
+      headers.set(
+        "Authorization",
+        `Bearer ${(await this.tokenCredential.getToken(scopes))!.token}`
+      );
+    }
+
+    return await fetch(input, {
+      ...request,
+      headers: headers,
+    });
+  }
+}
+class IncrementalConsentAuthenticationProvider extends AuthCodeMSALBrowserAuthenticationProvider {
   private readonly o: AuthCodeMSALBrowserAuthenticationProviderOptions;
   private readonly p: PublicClientApplication;
 
   constructor(
-    options: AuthCodeMSALBrowserAuthenticationProviderOptions,
-    pca: PublicClientApplication
+    o: AuthCodeMSALBrowserAuthenticationProviderOptions,
+    p: PublicClientApplication
   ) {
-    super(pca, options);
+    super(p, o);
 
-    this.o = options;
-    this.p = pca;
+    this.o = o;
+    this.p = p;
   }
 
   override async getAccessToken(): Promise<string> {
-    try {
-      return await super.getAccessToken();
-    } catch (e) {
-      if (e instanceof InteractionRequiredAuthError) {
-        await this.p.acquireTokenRedirect({
-          scopes: this.o.scopes,
-        });
-      }
+    if (!isRedirecting) {
+      try {
+        return await super.getAccessToken();
+      } catch (e) {
+        if (!(e instanceof InteractionRequiredAuthError)) {
+          throw e;
+        }
 
-      throw e;
+        if (!isRedirecting) {
+          isRedirecting = true;
+
+          try {
+            await this.p.acquireTokenRedirect({
+              scopes: this.o.scopes as string[],
+            });
+          } catch (e) {
+            isRedirecting = false;
+
+            throw e;
+          }
+        }
+      }
     }
+
+    return new Promise<string>(() => {});
   }
 }
 class PublicClientApplicationTokenCredential implements TokenCredential {
@@ -65,49 +109,81 @@ class PublicClientApplicationTokenCredential implements TokenCredential {
   }
 
   async getToken(scopes: string | string[]): Promise<AccessToken> {
-    const response = await this.publicClientApplication.acquireTokenSilent({
-      scopes: Array.isArray(scopes) ? scopes : [scopes],
-    });
+    if (!isRedirecting) {
+      const scopesAsArray = Array.isArray(scopes) ? scopes : [scopes];
 
-    return {
-      expiresOnTimestamp: response.expiresOn!.getTime(),
-      token: response.accessToken,
-      tokenType: "Bearer",
-    };
+      try {
+        const response = await this.publicClientApplication.acquireTokenSilent({
+          scopes: scopesAsArray,
+        });
+
+        return {
+          expiresOnTimestamp: response.expiresOn!.getTime(),
+          token: response.accessToken,
+          tokenType: "Bearer",
+        };
+      } catch (e) {
+        if (!(e instanceof InteractionRequiredAuthError)) {
+          throw e;
+        }
+
+        if (!isRedirecting) {
+          isRedirecting = true;
+
+          try {
+            await this.publicClientApplication.acquireTokenRedirect({
+              scopes: scopesAsArray,
+            });
+          } catch (e) {
+            isRedirecting = false;
+
+            throw e;
+          }
+        }
+      }
+    }
+
+    return new Promise<AccessToken>(() => {});
   }
 }
 
 const appContext = createContext<AppContext>({
   activeAccount: undefined!,
+  isReady: false,
   getBlobServiceClient: (_: string) => undefined!,
+  getGenericClient: () => undefined!,
   getGraphClient: () => undefined!,
   getResourceManagementClient: (_: string) => undefined!,
   getSubscriptionClient: () => undefined!,
-  isReady: false,
   signIn: undefined!,
   signOut: undefined!,
 });
 
 interface AppProviderProps {
   children: React.ReactNode;
+  signInScopes: string[];
 }
 
 export function useAppContext(): AppContext {
   return useContext(appContext);
 }
 
-export default function AppProvider({ children }: AppProviderProps) {
+export default function AppProvider({
+  children,
+  signInScopes,
+}: AppProviderProps) {
   const { accounts, inProgress, instance } = useMsal();
   const publicClientApplication = instance as PublicClientApplication;
   const activeAccount = publicClientApplication.getActiveAccount();
-  const graphAuthenticationProvider = new IncrementalConsentProvider(
-    {
-      account: activeAccount!,
-      interactionType: InteractionType.Silent,
-      scopes: ["https://graph.microsoft.com/.default"],
-    },
-    publicClientApplication
-  );
+  const graphAuthenticationProvider =
+    new IncrementalConsentAuthenticationProvider(
+      {
+        account: activeAccount!,
+        interactionType: InteractionType.Silent,
+        scopes: ["https://graph.microsoft.com/.default"],
+      },
+      publicClientApplication
+    );
   const tokenCredential = new PublicClientApplicationTokenCredential(
     publicClientApplication
   );
@@ -117,6 +193,7 @@ export default function AppProvider({ children }: AppProviderProps) {
     isReady: inProgress === "none" && 0 < accounts.length,
     getBlobServiceClient: (url: string) =>
       new BlobServiceClient(url, tokenCredential),
+    getGenericClient: () => new GenericClient(tokenCredential),
     getGraphClient: () =>
       Client.initWithMiddleware({
         authProvider: graphAuthenticationProvider,
@@ -126,7 +203,7 @@ export default function AppProvider({ children }: AppProviderProps) {
     getSubscriptionClient: () => new SubscriptionClient(tokenCredential),
     signIn: async () =>
       await publicClientApplication.loginRedirect({
-        scopes: ["https://api.byteterrace.com/user_impersonation"],
+        scopes: signInScopes,
       }),
     signOut: async () =>
       await publicClientApplication.logoutRedirect({

@@ -6,13 +6,12 @@ import { useEffect } from "react";
 import { BrowserRouter } from "react-router-dom";
 import { useAppContext } from "./AppProvider";
 import "./App.css";
-import reactLogo from "./assets/react.svg";
-import viteLogo from "/vite.svg";
 
 function App() {
   const {
     activeAccount,
     getBlobServiceClient,
+    getGenericClient,
     getGraphClient,
     getResourceManagementClient,
     getSubscriptionClient,
@@ -27,6 +26,18 @@ function App() {
         .getContainerClient("$web")
         .getBlobClient("index.html")
         .download()
+        .then(console.log)
+        .catch(console.error);
+      getGenericClient()
+        .fetch("https://api.byteterrace.com/feature-check", { method: "GET" }, [
+          "https://api.byteterrace.com/user_impersonation",
+        ])
+        .then(console.log)
+        .catch(console.error);
+      getGenericClient()
+        .fetch("https://api.byteterrace.com/health-check", { method: "GET" }, [
+          "https://api.byteterrace.com/user_impersonation",
+        ])
         .then(console.log)
         .catch(console.error);
       getGraphClient().api("/me").get().then(console.log).catch(console.error);
@@ -54,15 +65,7 @@ function App() {
   return (
     <BrowserRouter>
       <>
-        <div>
-          <a href="https://vite.dev" target="_blank" rel="noopener noreferrer">
-            <img src={viteLogo} className="logo" alt="Vite logo" />
-          </a>
-          <a href="https://react.dev" target="_blank" rel="noopener noreferrer">
-            <img src={reactLogo} className="logo react" alt="React logo" />
-          </a>
-        </div>
-        <h1>Vite + React</h1>
+        <h1>ByteTerrace</h1>
         <p>
           <AuthenticatedTemplate>
             Hello {activeAccount?.name}!
@@ -76,14 +79,6 @@ function App() {
             <br />
             <button onClick={async () => await signIn()}>Sign In</button>
           </UnauthenticatedTemplate>
-        </p>
-        <div className="card">
-          <p>
-            Edit <code>src/App.tsx</code> and save to test HMR
-          </p>
-        </div>
-        <p className="read-the-docs">
-          Click on the Vite and React logos to learn more
         </p>
       </>
     </BrowserRouter>

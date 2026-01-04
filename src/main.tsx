@@ -1,6 +1,5 @@
 import {
   type AuthenticationResult,
-  type Configuration,
   type EventMessage,
   BrowserCacheLocation,
   EventType,
@@ -12,18 +11,28 @@ import { MsalProvider } from "@azure/msal-react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import AppProvider from "./AppProvider.tsx";
 import "./index.css";
 
-import AppProvider from "./AppProvider.tsx";
-
-const configuration: Configuration = {
+const urlSearchParams = new URLSearchParams(location.search);
+const msalConfiguration = {
+  clientId:
+    urlSearchParams.get("msalClientId") ??
+    "e6a7ab9f-19af-4eb0-b23f-a5bde0f90eb7",
+  signInScopes: urlSearchParams.has("msalSignInScopes")
+    ? urlSearchParams.getAll("msalSignInScopes")
+    : ["https://api.byteterrace.com/user_impersonation"],
+  tenantId:
+    urlSearchParams.get("msalTenantId") ??
+    "e09734be-ca09-41ec-b70d-98f5536fb774",
+};
+const publicClientApplication = new PublicClientApplication({
   auth: {
-    authority:
-      "https://login.microsoftonline.com/e09734be-ca09-41ec-b70d-98f5536fb774",
+    authority: `https://login.microsoftonline.com/${msalConfiguration.tenantId}`,
     clientCapabilities: [],
-    clientId: "e6a7ab9f-19af-4eb0-b23f-a5bde0f90eb7",
+    clientId: msalConfiguration.clientId,
     protocolMode: ProtocolMode.AAD,
-    redirectUri: "/",
+    redirectUri: location.origin,
   },
   cache: {
     cacheLocation: BrowserCacheLocation.SessionStorage,
@@ -46,8 +55,7 @@ const configuration: Configuration = {
       appVersion: "0.0.1",
     },
   },
-};
-const publicClientApplication = new PublicClientApplication(configuration);
+});
 const accounts = publicClientApplication.getAllAccounts();
 
 if (accounts && 0 < accounts.length) {
@@ -56,16 +64,16 @@ if (accounts && 0 < accounts.length) {
 
 publicClientApplication.addEventCallback((event: EventMessage) => {
   if (EventType.LOGIN_SUCCESS === event.eventType && event.payload) {
-    const authenticationResult = event.payload as AuthenticationResult;
+    const payload = event.payload as AuthenticationResult;
 
-    publicClientApplication.setActiveAccount(authenticationResult.account);
+    publicClientApplication.setActiveAccount(payload.account);
   }
 });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <MsalProvider instance={publicClientApplication}>
-      <AppProvider>
+      <AppProvider signInScopes={msalConfiguration.signInScopes}>
         <App />
       </AppProvider>
     </MsalProvider>
