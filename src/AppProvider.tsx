@@ -1,29 +1,32 @@
+import { ResourceManagementClient } from "@azure/arm-resources";
+import { SubscriptionClient } from "@azure/arm-resources-subscriptions";
+import { type AccessToken, type TokenCredential } from "@azure/identity";
 import {
-  InteractionRequiredAuthError,
-  InteractionType,
   type AccountInfo,
   type PublicClientApplication,
+  InteractionRequiredAuthError,
+  InteractionType,
 } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
+import { BlobServiceClient } from "@azure/storage-blob";
+import { Client } from "@microsoft/microsoft-graph-client";
 import {
-  Client,
-  type AuthenticationProvider,
-} from "@microsoft/microsoft-graph-client";
-import {
-  AuthCodeMSALBrowserAuthenticationProvider,
   type AuthCodeMSALBrowserAuthenticationProviderOptions,
+  AuthCodeMSALBrowserAuthenticationProvider,
 } from "@microsoft/microsoft-graph-client/authProviders/authCodeMsalBrowser";
 import { createContext, useContext } from "react";
 
 type AppContext = {
   activeAccount: AccountInfo | null;
-  graph: {
-    authenticationProvider: AuthenticationProvider;
-    client: Client;
-  };
   isReady: boolean;
-  signIn: unknown;
-  signOut: unknown;
+  getBlobServiceClient: (containerUrl: string) => BlobServiceClient;
+  getGraphClient: () => Client;
+  getResourceManagementClient: (
+    subscriptionId: string
+  ) => ResourceManagementClient;
+  getSubscriptionClient: () => SubscriptionClient;
+  signIn: () => Promise<void>;
+  signOut: () => Promise<void>;
 };
 
 class IncrementalConsentProvider extends AuthCodeMSALBrowserAuthenticationProvider {
@@ -54,16 +57,35 @@ class IncrementalConsentProvider extends AuthCodeMSALBrowserAuthenticationProvid
     }
   }
 }
+class PublicClientApplicationTokenCredential implements TokenCredential {
+  private readonly publicClientApplication: PublicClientApplication;
+
+  constructor(publicClientApplication: PublicClientApplication) {
+    this.publicClientApplication = publicClientApplication;
+  }
+
+  async getToken(scopes: string | string[]): Promise<AccessToken> {
+    const response = await this.publicClientApplication.acquireTokenSilent({
+      scopes: Array.isArray(scopes) ? scopes : [scopes],
+    });
+
+    return {
+      expiresOnTimestamp: response.expiresOn!.getTime(),
+      token: response.accessToken,
+      tokenType: "Bearer",
+    };
+  }
+}
 
 const appContext = createContext<AppContext>({
   activeAccount: undefined!,
-  graph: {
-    authenticationProvider: undefined!,
-    client: undefined!,
-  },
+  getBlobServiceClient: (_: string) => undefined!,
+  getGraphClient: () => undefined!,
+  getResourceManagementClient: (_: string) => undefined!,
+  getSubscriptionClient: () => undefined!,
   isReady: false,
-  signIn: undefined,
-  signOut: undefined,
+  signIn: undefined!,
+  signOut: undefined!,
 });
 
 interface AppProviderProps {
@@ -77,26 +99,39 @@ export function useAppContext(): AppContext {
 export default function AppProvider({ children }: AppProviderProps) {
   const { accounts, inProgress, instance } = useMsal();
   const publicClientApplication = instance as PublicClientApplication;
+  const activeAccount = publicClientApplication.getActiveAccount();
   const graphAuthenticationProvider = new IncrementalConsentProvider(
     {
-      account: publicClientApplication.getActiveAccount()!,
+      account: activeAccount!,
       interactionType: InteractionType.Silent,
       scopes: ["https://graph.microsoft.com/.default"],
     },
     publicClientApplication
   );
-  const graphClient = Client.initWithMiddleware({
-    authProvider: graphAuthenticationProvider,
-  });
+  const tokenCredential = new PublicClientApplicationTokenCredential(
+    publicClientApplication
+  );
+
   const result: AppContext = {
-    activeAccount: publicClientApplication.getActiveAccount(),
-    graph: {
-      authenticationProvider: graphAuthenticationProvider,
-      client: graphClient,
-    },
+    activeAccount: activeAccount,
     isReady: inProgress === "none" && 0 < accounts.length,
-    signIn: undefined,
-    signOut: undefined,
+    getBlobServiceClient: (url: string) =>
+      new BlobServiceClient(url, tokenCredential),
+    getGraphClient: () =>
+      Client.initWithMiddleware({
+        authProvider: graphAuthenticationProvider,
+      }),
+    getResourceManagementClient: (subscriptionId: string) =>
+      new ResourceManagementClient(tokenCredential, subscriptionId),
+    getSubscriptionClient: () => new SubscriptionClient(tokenCredential),
+    signIn: async () =>
+      await publicClientApplication.loginRedirect({
+        scopes: ["https://api.byteterrace.com/user_impersonation"],
+      }),
+    signOut: async () =>
+      await publicClientApplication.logoutRedirect({
+        logoutHint: activeAccount?.idTokenClaims?.login_hint,
+      }),
   };
 
   return <appContext.Provider value={result}>{children}</appContext.Provider>;

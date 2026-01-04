@@ -1,10 +1,8 @@
-import { InteractionType } from "@azure/msal-browser";
 import {
   AuthenticatedTemplate,
   UnauthenticatedTemplate,
-  useMsalAuthentication,
 } from "@azure/msal-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { BrowserRouter } from "react-router-dom";
 import { useAppContext } from "./AppProvider";
 import "./App.css";
@@ -12,17 +10,46 @@ import reactLogo from "./assets/react.svg";
 import viteLogo from "/vite.svg";
 
 function App() {
-  const {} = useMsalAuthentication(InteractionType.Redirect, {
-    scopes: ["https://api.byteterrace.com/user_impersonation"],
-  });
-  const { activeAccount, graph, isReady } = useAppContext();
-  const [count, setCount] = useState(0);
+  const {
+    activeAccount,
+    getBlobServiceClient,
+    getGraphClient,
+    getResourceManagementClient,
+    getSubscriptionClient,
+    isReady,
+    signIn,
+    signOut,
+  } = useAppContext();
 
   useEffect(() => {
     if (isReady) {
-      graph.client.api("/me").get().then(console.log).catch(console.error);
+      getBlobServiceClient("https://bytrcstp001.blob.core.windows.net/")
+        .getContainerClient("$web")
+        .getBlobClient("index.html")
+        .download()
+        .then(console.log)
+        .catch(console.error);
+      getGraphClient().api("/me").get().then(console.log).catch(console.error);
+      getSubscriptionClient()
+        .subscriptions.list()
+        .next()
+        .then((result) => {
+          console.log(result);
+
+          getResourceManagementClient(result.value.subscriptionId)
+            .resourceGroups.list()
+            .next()
+            .then(console.log)
+            .catch(console.error);
+        })
+        .catch(console.error);
     }
-  }, [graph, isReady]);
+  }, [
+    getGraphClient,
+    getResourceManagementClient,
+    getSubscriptionClient,
+    isReady,
+  ]);
 
   return (
     <BrowserRouter>
@@ -39,13 +66,18 @@ function App() {
         <p>
           <AuthenticatedTemplate>
             Hello {activeAccount?.name}!
+            <br />
+            <br />
+            <button onClick={async () => await signOut()}>Sign Out</button>
           </AuthenticatedTemplate>
-          <UnauthenticatedTemplate>Who are you?</UnauthenticatedTemplate>
+          <UnauthenticatedTemplate>
+            Who are you?
+            <br />
+            <br />
+            <button onClick={async () => await signIn()}>Sign In</button>
+          </UnauthenticatedTemplate>
         </p>
         <div className="card">
-          <button onClick={() => setCount((count) => count + 1)}>
-            count is {count}
-          </button>
           <p>
             Edit <code>src/App.tsx</code> and save to test HMR
           </p>
