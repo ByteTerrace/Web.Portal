@@ -13,9 +13,9 @@
   },
   "name": "byteterrace-remote",
   "scripts": {
-    "dev": "vite --port 61101",
+    "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --port 61101"
+    "preview": "vite preview"
   },
   "type": "module",
   "version": "0.0.0"

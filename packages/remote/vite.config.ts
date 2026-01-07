@@ -29,8 +29,14 @@ export default defineConfig(({ mode }) => ({
     }),
     react(),
   ],
+  preview: {
+    origin: "http://localhost:61101",
+    port: 61101,
+    strictPort: true,
+  },
   server: {
     origin: "http://localhost:61101",
+    port: 61101,
     strictPort: true,
   },
 }));
