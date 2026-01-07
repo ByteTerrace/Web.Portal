@@ -1,5 +1,6 @@
 import { ResourceManagementClient } from "@azure/arm-resources";
 import { SubscriptionClient } from "@azure/arm-resources-subscriptions";
+import { TableServiceClient } from "@azure/data-tables";
 import { type AccessToken, type TokenCredential } from "@azure/identity";
 import {
   type AccountInfo,
@@ -9,6 +10,8 @@ import {
 } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
 import { BlobServiceClient } from "@azure/storage-blob";
+import { ShareServiceClient } from "@azure/storage-file-share";
+import { QueueServiceClient } from "@azure/storage-queue";
 import { Client } from "@microsoft/microsoft-graph-client";
 import {
   type AuthCodeMSALBrowserAuthenticationProviderOptions,
@@ -19,13 +22,16 @@ import { createContext, useContext } from "react";
 type AppContext = {
   activeAccount: AccountInfo | null;
   isReady: boolean;
-  getBlobServiceClient: (containerUrl: string) => BlobServiceClient;
+  getBlobServiceClient: (url: string) => BlobServiceClient;
+  getFileShareServiceClient: (url: string) => ShareServiceClient;
   getGenericClient: () => GenericClient;
   getGraphClient: () => Client;
+  getQueueServiceClient: (url: string) => QueueServiceClient;
   getResourceManagementClient: (
     subscriptionId: string
   ) => ResourceManagementClient;
   getSubscriptionClient: () => SubscriptionClient;
+  getTableServiceClient: (url: string) => TableServiceClient;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -151,10 +157,13 @@ const appContext = createContext<AppContext>({
   activeAccount: undefined!,
   isReady: false,
   getBlobServiceClient: (_: string) => undefined!,
+  getFileShareServiceClient: (_: string) => undefined!,
   getGenericClient: () => undefined!,
   getGraphClient: () => undefined!,
+  getQueueServiceClient: (_: string) => undefined!,
   getResourceManagementClient: (_: string) => undefined!,
   getSubscriptionClient: () => undefined!,
+  getTableServiceClient: (_: string) => undefined!,
   signIn: undefined!,
   signOut: undefined!,
 });
@@ -193,14 +202,22 @@ export default function AppProvider({
     isReady: inProgress === "none" && 0 < accounts.length,
     getBlobServiceClient: (url: string) =>
       new BlobServiceClient(url, tokenCredential),
+    getFileShareServiceClient: (url: string) =>
+      new ShareServiceClient(url, tokenCredential, {
+        fileRequestIntent: "backup",
+      }),
     getGenericClient: () => new GenericClient(tokenCredential),
     getGraphClient: () =>
       Client.initWithMiddleware({
         authProvider: graphAuthenticationProvider,
       }),
+    getQueueServiceClient: (url: string) =>
+      new QueueServiceClient(url, tokenCredential),
     getResourceManagementClient: (subscriptionId: string) =>
       new ResourceManagementClient(tokenCredential, subscriptionId),
     getSubscriptionClient: () => new SubscriptionClient(tokenCredential),
+    getTableServiceClient: (url: string) =>
+      new TableServiceClient(url, tokenCredential),
     signIn: async () =>
       await publicClientApplication.loginRedirect({
         scopes: signInScopes,

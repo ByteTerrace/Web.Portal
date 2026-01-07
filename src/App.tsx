@@ -11,10 +11,13 @@ function App() {
   const {
     activeAccount,
     getBlobServiceClient,
+    getFileShareServiceClient,
     getGenericClient,
     getGraphClient,
+    getQueueServiceClient,
     getResourceManagementClient,
     getSubscriptionClient,
+    getTableServiceClient,
     isReady,
     signIn,
     signOut,
@@ -26,6 +29,13 @@ function App() {
         .getContainerClient("$web")
         .getBlobClient("index.html")
         .download()
+        .then(console.log)
+        .catch(console.error);
+      getFileShareServiceClient("https://bytrcstp001.file.core.windows.net/")
+        .getShareClient("temp")
+        .rootDirectoryClient
+        .listFilesAndDirectories()
+        .next()
         .then(console.log)
         .catch(console.error);
       getGenericClient()
@@ -41,6 +51,11 @@ function App() {
         .then(console.log)
         .catch(console.error);
       getGraphClient().api("/me").get().then(console.log).catch(console.error);
+      getQueueServiceClient("https://bytrcstp001.queue.core.windows.net/")
+        .getQueueClient("temp")
+        .peekMessages()
+        .then(console.log)
+        .catch(console.error);
       getSubscriptionClient()
         .subscriptions.list()
         .next()
@@ -53,6 +68,11 @@ function App() {
             .then(console.log)
             .catch(console.error);
         })
+        .catch(console.error);
+      getTableServiceClient("https://bytrcstp001.table.core.windows.net/")
+        .listTables()
+        .next()
+        .then(console.log)
         .catch(console.error);
     }
   }, [
