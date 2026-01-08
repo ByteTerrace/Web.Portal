@@ -1,12 +1,14 @@
 {
   "dependencies": {
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3"
-  },
-  "devDependencies": {
     "@azure/identity": "^4.13.0",
     "@azure/msal-browser": "^4.27.0",
     "@azure/msal-react": "^3.0.23",
+    "@uidotdev/usehooks": "^2.4.1",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
     "@module-federation/vite": "^1.9.4",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
@@ -14,7 +16,7 @@
     "typescript": "~5.9.3",
     "vite": "^7.3.1"
   },
-  "name": "byteterrace-remote",
+  "name": "byteterrace-host",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

@@ -1,18 +1,20 @@
 import {
-  type AuthenticationResult,
-  type EventMessage,
+  AuthenticationResult,
   BrowserCacheLocation,
+  EventMessage,
   EventType,
   LogLevel,
   ProtocolMode,
   PublicClientApplication,
 } from "@azure/msal-browser";
 import { MsalProvider } from "@azure/msal-react";
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import App from "./App.tsx";
-import AppProvider from "./AppProvider.tsx";
-import "./index.css";
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import HostProvider from "./HostProvider";
+import { HostServiceProviders } from "./interfaces";
+import { initializeModuleFederation, RemoteConfig } from "./remote";
+import { DefaultServiceProvider } from "./serviceProvider";
 
 const urlSearchParams = new URLSearchParams(location.search);
 const msalConfiguration = {
@@ -56,7 +58,15 @@ const publicClientApplication = new PublicClientApplication({
     },
   },
 });
+const remotes: RemoteConfig[] = [
+  {
+    baseUrl: "http://localhost:61101",
+    name: "portal",
+    version: "1.0.0",
+  },
+];
 const accounts = publicClientApplication.getAllAccounts();
+const serviceProvider = new DefaultServiceProvider<HostServiceProviders>();
 
 if (accounts && 0 < accounts.length) {
   publicClientApplication.setActiveAccount(accounts[0]);
@@ -70,12 +80,27 @@ publicClientApplication.addEventCallback((event: EventMessage) => {
   }
 });
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <MsalProvider instance={publicClientApplication}>
-      <AppProvider signInScopes={msalConfiguration.signInScopes}>
-        <App />
-      </AppProvider>
-    </MsalProvider>
-  </StrictMode>
-);
+initializeModuleFederation(remotes)
+  .then(() => {
+    ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+      <React.StrictMode>
+        <MsalProvider instance={publicClientApplication}>
+          <HostProvider
+            serviceProvider={serviceProvider}
+            signInScopes={msalConfiguration.signInScopes}
+          >
+            <App />
+          </HostProvider>
+        </MsalProvider>
+      </React.StrictMode>
+    );
+  })
+  .catch((error) => {
+    console.error("Failed to initialize federation:", error);
+    document.getElementById("root")!.innerHTML = `
+			<div style="padding: 2rem; color: red;">
+				<h1>Application Load Failed</h1>
+				<p>Could not initialize Module Federation. Please check the console for details.</p>
+			</div>
+		`;
+  });

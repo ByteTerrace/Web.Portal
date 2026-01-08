@@ -28,7 +28,9 @@ export interface RemoteConfig {
   version?: string;
 }
 
-export async function initializeModuleFederation(remotes: RemoteConfig[]): Promise<void> {
+export async function initializeModuleFederation(
+  remotes: RemoteConfig[]
+): Promise<void> {
   createInstance({
     name: "host",
     remotes: [],
@@ -36,7 +38,7 @@ export async function initializeModuleFederation(remotes: RemoteConfig[]): Promi
       "@azure/identity": {
         scope: "default",
         shareConfig: {
-          eager: false,
+          eager: true,
           requiredVersion: "4.13.0",
           singleton: true,
           strictVersion: true,
@@ -46,7 +48,7 @@ export async function initializeModuleFederation(remotes: RemoteConfig[]): Promi
       "@azure/msal-browser": {
         scope: "default",
         shareConfig: {
-          eager: false,
+          eager: true,
           requiredVersion: "4.27.0",
           singleton: true,
           strictVersion: true,
@@ -56,18 +58,28 @@ export async function initializeModuleFederation(remotes: RemoteConfig[]): Promi
       "@azure/msal-react": {
         scope: "default",
         shareConfig: {
-          eager: false,
+          eager: true,
           requiredVersion: "3.0.23",
           singleton: true,
           strictVersion: true,
         },
         version: "3.0.23",
       },
+      "@uidotdev/usehooks": {
+        scope: "default",
+        shareConfig: {
+          eager: false,
+          requiredVersion: "2.4.1",
+          singleton: true,
+          strictVersion: true,
+        },
+        version: "2.4.1",
+      },
       react: {
         lib: () => React,
         scope: "default",
         shareConfig: {
-          eager: false,
+          eager: true,
           requiredVersion: "19.2.3",
           singleton: true,
           strictVersion: true,
@@ -78,12 +90,22 @@ export async function initializeModuleFederation(remotes: RemoteConfig[]): Promi
         lib: () => ReactDom,
         scope: "default",
         shareConfig: {
-          eager: false,
+          eager: true,
           requiredVersion: "19.2.3",
           singleton: true,
           strictVersion: true,
         },
         version: "19.2.3",
+      },
+      rxjs: {
+        scope: "default",
+        shareConfig: {
+          eager: false,
+          requiredVersion: "7.8.2",
+          singleton: true,
+          strictVersion: true,
+        },
+        version: "7.8.2",
       },
     },
     shareStrategy: "version-first",

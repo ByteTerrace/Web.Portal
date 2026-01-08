@@ -2,16 +2,19 @@ import { federation } from "@module-federation/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-export default defineConfig(() => ({
+export default defineConfig(({ mode }) => ({
   build: {
     target: "esnext",
   },
+  base: "./",
   plugins: [
-    react(),
     federation({
-      exposes: {},
-      filename: "remote-entry.js",
-      name: "host",
+      exposes: {
+        "./portal-app": "./src/App.tsx",
+      },
+      filename: "portal-entry.js",
+      manifest: true,
+      name: "portal",
       shared: [
         "@azure/identity",
         "@azure/msal-browser",
@@ -20,15 +23,16 @@ export default defineConfig(() => ({
         "react-dom",
       ],
     }),
+    react(),
   ],
   preview: {
-    origin: "http://localhost:61100",
-    port: 61100,
+    origin: "http://localhost:61101",
+    port: 61101,
     strictPort: true,
   },
   server: {
-    origin: "http://localhost:61100",
-    port: 61100,
+    origin: "http://localhost:61101",
+    port: 61101,
     strictPort: true,
   },
 }));

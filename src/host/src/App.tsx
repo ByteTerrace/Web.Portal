@@ -3,13 +3,13 @@ import { lazy, Suspense, useContext } from "react";
 import { HostContext } from "./HostProvider";
 import { HostServiceProviders, ServiceProvider } from "./interfaces";
 
-const Remote = lazy(
+const Portal = lazy(
   async () =>
     (await loadRemote<{
       default: React.ComponentType<{
         serviceProvider: ServiceProvider<HostServiceProviders>;
       }>;
-    }>("remote/remote-app"))!
+    }>("portal/portal-app"))!
 );
 
 function App() {
@@ -19,7 +19,7 @@ function App() {
   return (
     <>
       <Suspense fallback="loading...">
-        <Remote serviceProvider={serviceProvider} />
+        <Portal serviceProvider={serviceProvider} />
       </Suspense>
     </>
   );
