@@ -1,7 +1,6 @@
 import { federation } from "@module-federation/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { dependencies } from "./package.json";
 
 export default defineConfig(() => ({
   build: {
@@ -10,27 +9,15 @@ export default defineConfig(() => ({
   plugins: [
     federation({
       exposes: {},
-      filename: "remoteEntry.js",
+      filename: "remote-entry.js",
       name: "host",
-      remotes: {
-        remote: {
-          entry: "http://localhost:61101/remoteEntry.js",
-          entryGlobalName: "remote",
-          name: "remote",
-          shareScope: "default",
-          type: "module",
-        },
-      },
-      shared: {
-        react: {
-          requiredVersion: dependencies.react,
-          singleton: true,
-        },
-        "react-dom": {
-          requiredVersion: dependencies["react-dom"],
-          singleton: true,
-        },
-      },
+      shared: [
+        "@azure/identity",
+        "@azure/msal-browser",
+        "@azure/msal-react",
+        "react",
+        "react-dom",
+      ],
     }),
     react(),
   ],
