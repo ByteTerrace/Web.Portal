@@ -1,13 +1,4 @@
-type ServiceFactory<TServiceProvider, T> = (
-  serviceProvider: TServiceProvider
-) => T;
-
-export interface ServiceProvider<TServiceMap extends object = Record<string, unknown>> {
-  tryAdd<TName extends Extract<keyof TServiceMap, string>>(name: TName, factory: ServiceFactory<this, TServiceMap[TName]>): boolean;
-  tryAdd<T>(name: string, factory: ServiceFactory<this, T>): boolean;
-  tryGet<TName extends Extract<keyof TServiceMap, string>>(name: TName): TServiceMap[TName] | undefined;
-  tryGet<T>(name: string): T | undefined;
-}
+import { ServiceFactory, ServiceProvider } from "./Interfaces";
 
 export class DefaultServiceProvider<TServiceMap extends object = Record<string, unknown>> implements ServiceProvider<TServiceMap> {
   private factories = new Map<string, ServiceFactory<this, any>>();

@@ -1,8 +1,10 @@
+import { AccessToken, TokenCredential } from "@azure/identity";
 import {
   AuthenticationResult,
   BrowserCacheLocation,
   EventMessage,
   EventType,
+  InteractionRequiredAuthError,
   LogLevel,
   ProtocolMode,
   PublicClientApplication,
@@ -11,9 +13,58 @@ import { MsalProvider } from "@azure/msal-react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import HostProvider, { HostServiceProviders } from "./HostProvider";
+import HostProvider from "./HostProvider";
+import { HostServiceProviders } from "./Interfaces";
 import { DefaultServiceProvider } from "./ServiceProvider";
 import { initializeModuleFederation, RemoteConfig } from "./remote";
+
+let isRedirecting = false;
+
+export class PublicClientApplicationTokenCredential implements TokenCredential {
+  private readonly publicClientApplication: PublicClientApplication;
+
+  constructor(publicClientApplication: PublicClientApplication) {
+    this.publicClientApplication = publicClientApplication;
+  }
+
+  async getToken(scopes: string | string[]): Promise<AccessToken> {
+    if (!isRedirecting) {
+      const scopesAsArray = Array.isArray(scopes) ? scopes : [scopes];
+
+      try {
+        const response = await this.publicClientApplication.acquireTokenSilent({
+          scopes: scopesAsArray,
+        });
+
+        return {
+          expiresOnTimestamp: response.expiresOn!.getTime(),
+          token: response.accessToken,
+          tokenType: "Bearer",
+        };
+      } catch (e) {
+        if (!(e instanceof InteractionRequiredAuthError)) {
+          throw e;
+        }
+
+        if (!isRedirecting) {
+          isRedirecting = true;
+
+          try {
+            await this.publicClientApplication.acquireTokenRedirect({
+              scopes: scopesAsArray,
+            });
+          } catch (e) {
+            isRedirecting = false;
+
+            throw e;
+          }
+        }
+      }
+    }
+
+    return new Promise<AccessToken>(() => {});
+  }
+}
 
 const urlSearchParams = new URLSearchParams(location.search);
 const msalConfiguration = {
