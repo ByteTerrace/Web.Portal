@@ -7,6 +7,7 @@ export default defineConfig(() => ({
     target: "esnext",
   },
   plugins: [
+    react(),
     federation({
       exposes: {},
       filename: "remote-entry.js",
@@ -19,7 +20,6 @@ export default defineConfig(() => ({
         "react-dom",
       ],
     }),
-    react(),
   ],
   preview: {
     origin: "http://localhost:61100",
