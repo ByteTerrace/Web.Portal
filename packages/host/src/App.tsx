@@ -1,7 +1,7 @@
 import { TokenCredential } from "@azure/identity";
 import { loadRemote } from "@module-federation/runtime";
-import { lazy, Suspense } from "react";
-import { useHostContext } from "./HostProvider";
+import { lazy, Suspense, useContext } from "react";
+import { HostContext } from "./HostProvider";
 
 const Remote = lazy(
   async () =>
@@ -13,7 +13,7 @@ const Remote = lazy(
 );
 
 function App() {
-  const { isSignedIn, signIn, signOut } = useHostContext();
+  const { isSignedIn, signIn, signOut } = useContext(HostContext);
 
   return (
     <>

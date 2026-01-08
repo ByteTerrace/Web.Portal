@@ -1,7 +1,7 @@
 import { AccessToken, TokenCredential } from "@azure/identity";
 import {
-  InteractionRequiredAuthError,
   type PublicClientApplication,
+  InteractionRequiredAuthError,
 } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
 import { createContext } from "react";
