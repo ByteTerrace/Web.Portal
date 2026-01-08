@@ -28,7 +28,7 @@ export interface RemoteConfig {
   version?: string;
 }
 
-export async function initializeFederation(remotes: RemoteConfig[]): Promise<void> {
+export async function initializeModuleFederation(remotes: RemoteConfig[]): Promise<void> {
   createInstance({
     name: "host",
     remotes: [],

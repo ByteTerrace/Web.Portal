@@ -11,8 +11,9 @@ import { MsalProvider } from "@azure/msal-react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import HostProvider from "./HostProvider";
-import { initializeFederation as initializeModuleFederation, RemoteConfig } from "./remote";
+import HostProvider, { HostServiceProviders } from "./HostProvider";
+import { DefaultServiceProvider } from "./ServiceProvider";
+import { initializeModuleFederation, RemoteConfig } from "./remote";
 
 const urlSearchParams = new URLSearchParams(location.search);
 const msalConfiguration = {
@@ -64,6 +65,7 @@ const remotes: RemoteConfig[] = [
   },
 ];
 const accounts = publicClientApplication.getAllAccounts();
+const serviceProvider = new DefaultServiceProvider<HostServiceProviders>();
 
 if (accounts && 0 < accounts.length) {
   publicClientApplication.setActiveAccount(accounts[0]);
@@ -82,7 +84,10 @@ initializeModuleFederation(remotes)
     ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <React.StrictMode>
         <MsalProvider instance={publicClientApplication}>
-          <HostProvider signInScopes={msalConfiguration.signInScopes}>
+          <HostProvider
+            serviceProvider={serviceProvider}
+            signInScopes={msalConfiguration.signInScopes}
+          >
             <App />
           </HostProvider>
         </MsalProvider>
