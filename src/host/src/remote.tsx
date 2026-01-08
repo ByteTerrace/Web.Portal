@@ -25,7 +25,7 @@ interface ManifestMetaDataRemoteEntry {
 export interface RemoteConfig {
   baseUrl: string;
   name: string;
-  version?: string;
+  requestId?: string;
 }
 
 export async function initializeModuleFederation(
@@ -118,11 +118,11 @@ export async function initializeModuleFederation(
     const entryPath =
       manifest.metaData.remoteEntry.path ||
       `/${manifest.metaData.remoteEntry.name}`;
-    const versionParam = remote.version ? `?version=${remote.version}` : "";
+    const requestIdParam = remote.requestId ? `?request-id=${remote.requestId}` : "";
 
     return {
       alias: remote.name,
-      entry: `${remote.baseUrl}${entryPath}${versionParam}`,
+      entry: `${remote.baseUrl}${entryPath}${requestIdParam}`,
       name: remote.name,
       type: manifest.metaData.remoteEntry.type,
     };

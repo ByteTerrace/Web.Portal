@@ -1,5 +1,6 @@
 import { TokenCredential } from "@azure/identity";
 import { AccountInfo, PublicClientApplication } from "@azure/msal-browser";
+import React from "react";
 
 export type ServiceFactory<TServiceProvider, T> = (serviceProvider: TServiceProvider) => T;
 

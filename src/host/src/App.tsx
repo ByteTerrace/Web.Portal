@@ -1,25 +1,24 @@
 import { loadRemote } from "@module-federation/runtime";
 import { lazy, Suspense, useContext } from "react";
 import { HostContext } from "./HostProvider";
-import { HostServiceProviders, ServiceProvider } from "./interfaces";
+import { HostContextValue } from "../../shared/interfaces";
 
 const Portal = lazy(
   async () =>
     (await loadRemote<{
       default: React.ComponentType<{
-        serviceProvider: ServiceProvider<HostServiceProviders>;
+        context: HostContextValue;
       }>;
     }>("portal/portal-app"))!
 );
 
 function App() {
-  const { isSignedIn, serviceProvider, signIn, signOut } =
-    useContext(HostContext);
+  const context = useContext(HostContext);
 
   return (
     <>
       <Suspense fallback="loading...">
-        <Portal serviceProvider={serviceProvider} />
+        <Portal context={context} />
       </Suspense>
     </>
   );

@@ -12,9 +12,9 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import HostProvider from "./HostProvider";
-import { HostServiceProviders } from "./interfaces";
 import { initializeModuleFederation, RemoteConfig } from "./remote";
 import { DefaultServiceProvider } from "./serviceProvider";
+import { HostServiceProviders } from "../../shared/interfaces";
 
 const urlSearchParams = new URLSearchParams(location.search);
 const msalConfiguration = {
@@ -62,7 +62,7 @@ const remotes: RemoteConfig[] = [
   {
     baseUrl: "http://localhost:61101",
     name: "portal",
-    version: "1.0.0",
+    requestId: undefined,
   },
 ];
 const accounts = publicClientApplication.getAllAccounts();

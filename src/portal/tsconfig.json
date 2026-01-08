@@ -22,6 +22,7 @@
     "useDefineForClassFields": true,
   },
   "include": [
+    "../shared/interfaces.tsx",
     "src"
-  ]
+  ],
 }
