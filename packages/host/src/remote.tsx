@@ -21,21 +21,14 @@ interface ManifestMetaDataRemoteEntry {
   path: string;
   type: string;
 }
-interface RemoteConfig {
+
+export interface RemoteConfig {
   baseUrl: string;
   name: string;
   version?: string;
 }
 
-const remotes: RemoteConfig[] = [
-  {
-    baseUrl: "http://localhost:61101",
-    name: "remote",
-    version: "1.0.0",
-  },
-];
-
-export async function initializeFederation(): Promise<void> {
+export async function initializeFederation(remotes: RemoteConfig[]): Promise<void> {
   createInstance({
     name: "host",
     remotes: [],

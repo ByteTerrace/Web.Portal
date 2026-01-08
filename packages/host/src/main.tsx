@@ -11,8 +11,8 @@ import { MsalProvider } from "@azure/msal-react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import { initializeFederation } from "./remotes";
 import HostProvider from "./HostProvider";
+import { initializeFederation as initializeModuleFederation, RemoteConfig } from "./remote";
 
 const urlSearchParams = new URLSearchParams(location.search);
 const msalConfiguration = {
@@ -56,6 +56,13 @@ const publicClientApplication = new PublicClientApplication({
     },
   },
 });
+const remotes: RemoteConfig[] = [
+  {
+    baseUrl: "http://localhost:61101",
+    name: "remote",
+    version: "1.0.0",
+  },
+];
 const accounts = publicClientApplication.getAllAccounts();
 
 if (accounts && 0 < accounts.length) {
@@ -70,7 +77,7 @@ publicClientApplication.addEventCallback((event: EventMessage) => {
   }
 });
 
-initializeFederation()
+initializeModuleFederation(remotes)
   .then(() => {
     ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <React.StrictMode>
@@ -86,7 +93,7 @@ initializeFederation()
     console.error("Failed to initialize federation:", error);
     document.getElementById("root")!.innerHTML = `
 			<div style="padding: 2rem; color: red;">
-				<h1>Failed to load application</h1>
+				<h1>Application Load Failed</h1>
 				<p>Could not initialize Module Federation. Please check the console for details.</p>
 			</div>
 		`;
