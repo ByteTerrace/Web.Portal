@@ -5,7 +5,10 @@ import {
 } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
 import { createContext } from "react";
-import { HostContextValue, HostProviderProps } from "../../shared/interfaces";
+import {
+  HostContextValue,
+  HostProviderProperties,
+} from "../../shared/interfaces";
 
 let isRedirecting = false;
 
@@ -61,7 +64,7 @@ export default function HostProvider({
   children,
   serviceProvider,
   signInScopes,
-}: HostProviderProps) {
+}: HostProviderProperties) {
   const { accounts, inProgress, instance } = useMsal();
   const publicClientApplication = instance as PublicClientApplication;
   const activeAccount = publicClientApplication.getActiveAccount();
@@ -71,7 +74,7 @@ export default function HostProvider({
 
   const result: HostContextValue = {
     activeAccount: activeAccount,
-    isSignedIn: inProgress === "none" && 0 < accounts.length,
+    isSignedIn: "none" === inProgress && 0 < accounts.length,
     serviceProvider: serviceProvider,
     signIn: async () =>
       await publicClientApplication.loginRedirect({

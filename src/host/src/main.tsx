@@ -10,11 +10,11 @@ import {
 import { MsalProvider } from "@azure/msal-react";
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { HostServiceProviders } from "../../shared/interfaces";
 import App from "./App";
 import HostProvider from "./HostProvider";
 import { initializeModuleFederation, RemoteConfig } from "./remote";
 import { DefaultServiceProvider } from "./serviceProvider";
-import { HostServiceProviders } from "../../shared/interfaces";
 
 const urlSearchParams = new URLSearchParams(location.search);
 const msalConfiguration = {

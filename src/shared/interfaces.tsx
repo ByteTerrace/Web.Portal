@@ -11,7 +11,7 @@ export interface HostContextValue {
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
 }
-export interface HostProviderProps {
+export interface HostProviderProperties {
   children: React.ReactNode;
   serviceProvider: ServiceProvider<HostServiceProviders>;
   signInScopes: string[];
