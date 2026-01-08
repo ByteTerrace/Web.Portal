@@ -1,7 +1,7 @@
 import { loadRemote } from "@module-federation/runtime";
 import { lazy, Suspense, useContext } from "react";
 import { HostContext } from "./HostProvider";
-import { HostServiceProviders, ServiceProvider } from "./Finterfaces";
+import { HostServiceProviders, ServiceProvider } from "./interfaces";
 
 const Remote = lazy(
   async () =>

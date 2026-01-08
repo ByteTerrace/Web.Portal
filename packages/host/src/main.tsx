@@ -12,8 +12,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import HostProvider from "./HostProvider";
-import { HostServiceProviders } from "./Finterfaces";
-import { DefaultServiceProvider } from "./FserviceProvider";
+import { HostServiceProviders } from "./interfaces";
+import { DefaultServiceProvider } from "./serviceProvider";
 import { initializeModuleFederation, RemoteConfig } from "./remote";
 
 const urlSearchParams = new URLSearchParams(location.search);

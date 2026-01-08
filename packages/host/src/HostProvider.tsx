@@ -5,7 +5,7 @@ import {
 } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
 import { createContext } from "react";
-import { HostContextValue, HostProviderProps } from "./Finterfaces";
+import { HostContextValue, HostProviderProps } from "./interfaces";
 
 let isRedirecting = false;
 
