@@ -13,12 +13,12 @@ const Remote = lazy(
 );
 
 function App() {
-  const { isSignedIn, signIn, signOut, tokenCredential } = useHostContext();
+  const { isSignedIn, signIn, signOut } = useHostContext();
 
   return (
     <>
       <Suspense fallback="loading...">
-        <Remote tokenCredential={tokenCredential} />
+        <Remote tokenCredential={undefined!} />
       </Suspense>
     </>
   );
