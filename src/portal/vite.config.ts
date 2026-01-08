@@ -2,16 +2,14 @@ import { federation } from "@module-federation/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(() => ({
   build: {
     target: "esnext",
   },
   base: "./",
   plugins: [
     federation({
-      exposes: {
-        "./portal-app": "./src/App.tsx",
-      },
+      exposes: { "./portal-app": "./src/App.tsx" },
       filename: "portal-entry.js",
       manifest: true,
       name: "portal",
@@ -19,8 +17,10 @@ export default defineConfig(({ mode }) => ({
         "@azure/identity",
         "@azure/msal-browser",
         "@azure/msal-react",
+        "@uidotdev/usehooks",
         "react",
         "react-dom",
+        "rxjs",
       ],
     }),
     react(),
