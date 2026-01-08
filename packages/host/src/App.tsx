@@ -1,24 +1,25 @@
-import { TokenCredential } from "@azure/identity";
 import { loadRemote } from "@module-federation/runtime";
 import { lazy, Suspense, useContext } from "react";
 import { HostContext } from "./HostProvider";
+import { HostServiceProviders, ServiceProvider } from "./Finterfaces";
 
 const Remote = lazy(
   async () =>
     (await loadRemote<{
       default: React.ComponentType<{
-        tokenCredential: TokenCredential;
+        serviceProvider: ServiceProvider<HostServiceProviders>;
       }>;
     }>("remote/remote-app"))!
 );
 
 function App() {
-  const { isSignedIn, signIn, signOut } = useContext(HostContext);
+  const { isSignedIn, serviceProvider, signIn, signOut } =
+    useContext(HostContext);
 
   return (
     <>
       <Suspense fallback="loading...">
-        <Remote tokenCredential={undefined!} />
+        <Remote serviceProvider={serviceProvider} />
       </Suspense>
     </>
   );

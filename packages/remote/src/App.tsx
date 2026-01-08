@@ -1,10 +1,11 @@
-import { TokenCredential } from "@azure/identity";
 import {
   AuthenticatedTemplate,
   UnauthenticatedTemplate,
 } from "@azure/msal-react";
 
-function App({ tokenCredential }: { tokenCredential: TokenCredential }) {
+function App({ serviceProvider }: { serviceProvider: any }) {
+  console.log(serviceProvider.tryGet("TokenCredential"));
+
   return (
     <>
       <h1>ByteTerrace</h1>

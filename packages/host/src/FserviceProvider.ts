@@ -1,4 +1,4 @@
-import { ServiceFactory, ServiceProvider } from "./Interfaces";
+import { ServiceFactory, ServiceProvider } from "./Finterfaces";
 
 export class DefaultServiceProvider<TServiceMap extends object = Record<string, unknown>> implements ServiceProvider<TServiceMap> {
   private factories = new Map<string, ServiceFactory<this, any>>();
