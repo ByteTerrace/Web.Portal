@@ -5,17 +5,14 @@ import {
   InteractionRequiredAuthError,
 } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
-import { createContext, useContext } from "react";
-
-type HostContext = {
-  activeAccount: AccountInfo | null;
-  isSignedIn: boolean;
-  tokenCredential: TokenCredential;
-  signIn: () => Promise<void>;
-  signOut: () => Promise<void>;
-};
+import { createContext, useContext, useRef } from "react";
 
 let isRedirecting = false;
+
+interface HostProviderProps {
+  children: React.ReactNode;
+  signInScopes: string[];
+}
 
 class PublicClientApplicationTokenCredential implements TokenCredential {
   private readonly publicClientApplication: PublicClientApplication;
@@ -63,21 +60,18 @@ class PublicClientApplicationTokenCredential implements TokenCredential {
   }
 }
 
-const hostContext = createContext<HostContext>({
-  activeAccount: undefined!,
-  isSignedIn: false,
-  tokenCredential: undefined!,
-  signIn: undefined!,
-  signOut: undefined!,
-});
+type HostContextValue = {
+  activeAccount: AccountInfo | null;
+  isSignedIn: boolean;
+  tokenCredential: TokenCredential;
+  signIn: () => Promise<void>;
+  signOut: () => Promise<void>;
+};
 
-interface HostProviderProps {
-  children: React.ReactNode;
-  signInScopes: string[];
-}
+const HostContext = createContext<HostContextValue>(undefined!);
 
-export function useHostContext(): HostContext {
-  return useContext(hostContext);
+export function useHostContext(): HostContextValue {
+  return useContext(HostContext);
 }
 
 export default function HostProvider({
@@ -86,15 +80,15 @@ export default function HostProvider({
 }: HostProviderProps) {
   const { accounts, inProgress, instance } = useMsal();
   const publicClientApplication = instance as PublicClientApplication;
-  const activeAccount = publicClientApplication.getActiveAccount();
-  const tokenCredential = new PublicClientApplicationTokenCredential(
-    publicClientApplication
+  const tokenCredentialRef = useRef<PublicClientApplicationTokenCredential>(
+    new PublicClientApplicationTokenCredential(publicClientApplication)
   );
+  const activeAccount = publicClientApplication.getActiveAccount();
 
-  const result: HostContext = {
+  const result: HostContextValue = {
     activeAccount: activeAccount,
     isSignedIn: inProgress === "none" && 0 < accounts.length,
-    tokenCredential: tokenCredential,
+    tokenCredential: tokenCredentialRef.current,
     signIn: async () =>
       await publicClientApplication.loginRedirect({
         scopes: signInScopes,
@@ -105,5 +99,5 @@ export default function HostProvider({
       }),
   };
 
-  return <hostContext.Provider value={result}>{children}</hostContext.Provider>;
+  return <HostContext.Provider value={result}>{children}</HostContext.Provider>;
 }

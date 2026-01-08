@@ -1,15 +1,19 @@
-import { TokenCredential } from '@azure/identity';
-import { useEffect } from 'react';
+import { TokenCredential } from "@azure/identity";
+import {
+  AuthenticatedTemplate,
+  UnauthenticatedTemplate,
+} from "@azure/msal-react";
 
-export default ({ tokenCredential }: { tokenCredential: TokenCredential }) => {
-	useEffect(() => {
-		console.log('Remote useEffect');
-		console.log(tokenCredential);
-	}, []);
+function App({ tokenCredential }: { tokenCredential: TokenCredential }) {
+  return (
+    <>
+      <h1>ByteTerrace</h1>
+      <p>
+        <AuthenticatedTemplate></AuthenticatedTemplate>
+        <UnauthenticatedTemplate></UnauthenticatedTemplate>
+      </p>
+    </>
+  );
+}
 
-	return (
-		<div>
-			<h1>Remote Module</h1>
-		</div>
-	);
-};
+export default App;
