@@ -81,9 +81,6 @@ function App({ context }: { context: HostContextValue }) {
                 <Group wrap="nowrap">
                   {context.isSignedIn ? (
                     <>
-                      <ActionIcon variant="default" aria-label="Settings">
-                        <RiSettings4Line />
-                      </ActionIcon>
                       <Button onClick={context.signOut} variant="default">
                         Sign Out
                       </Button>
