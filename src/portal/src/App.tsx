@@ -1,39 +1,68 @@
+/*
+    - https://mantine.dev/core/package/
+    - https://remixicon.com/
+*/
+
 import {
-  AuthenticatedTemplate,
-  UnauthenticatedTemplate,
-} from "@azure/msal-react";
+  localStorageColorSchemeManager,
+  AppShell,
+  Burger,
+  MantineProvider,
+  NavLink,
+} from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
+import { RiHome9Fill } from "@remixicon/react";
 import { useEffect } from "react";
 import { of, tap } from "rxjs";
 import { HostContextValue } from "../../shared/interfaces";
+import "@mantine/core/styles.css";
+import logoUrl from "/assets/logo.png";
+
+const colorSchemeManager = localStorageColorSchemeManager({
+  key: "byteterrace.mantine.theme.colorScheme",
+});
 
 function App({ context }: { context: HostContextValue }) {
-  console.log(context.serviceProvider.tryGet("PublicClientApplication"));
-  console.log(context.serviceProvider.tryGet("TokenCredential"));
+  const serviceProvider = context.serviceProvider;
+  const [opened, { toggle }] = useDisclosure();
 
   useEffect(() => {
     of("emit")
       .pipe(tap(() => console.log('Portal: "Hello world!"')))
       .subscribe();
+
+    console.log(serviceProvider);
   }, []);
 
   return (
-      <>
-        <h1>ByteTerrace</h1>
-        <p>
-          <AuthenticatedTemplate>
-            Hello {context.activeAccount?.name}!
-            <br />
-            <br />
-            <button onClick={async () => await context.signOut()}>Sign Out</button>
-          </AuthenticatedTemplate>
-          <UnauthenticatedTemplate>
-            Who are you?
-            <br />
-            <br />
-            <button onClick={async () => await context.signIn()}>Sign In</button>
-          </UnauthenticatedTemplate>
-        </p>
-      </>
+    <MantineProvider
+      colorSchemeManager={colorSchemeManager}
+      defaultColorScheme={"auto"}
+    >
+      <AppShell //
+        header={{ height: 60 }}
+        navbar={{
+          breakpoint: "sm",
+          collapsed: { mobile: !opened },
+          width: 240,
+        }}
+        padding="md"
+      >
+        <AppShell.Header>
+          <Burger hiddenFrom="sm" onClick={toggle} opened={opened} size="sm" />
+
+          <img
+            alt="Home"
+            src={logoUrl}
+            width={48}
+          />
+        </AppShell.Header>
+        <AppShell.Navbar>
+          <NavLink href="#" label="Home" leftSection={<RiHome9Fill />} />
+        </AppShell.Navbar>
+        <AppShell.Main>Main</AppShell.Main>
+      </AppShell>
+    </MantineProvider>
   );
 }
 
