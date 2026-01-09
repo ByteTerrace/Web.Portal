@@ -5,7 +5,6 @@
 
 import {
   localStorageColorSchemeManager,
-  ActionIcon,
   AppShell,
   Box,
   Burger,
@@ -18,7 +17,7 @@ import {
   Anchor,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { RiHome9Fill, RiSettings4Line } from "@remixicon/react";
+import { RiHome9Fill } from "@remixicon/react";
 import { useEffect } from "react";
 import { of, tap } from "rxjs";
 import { HostContextValue } from "../../shared/interfaces";
