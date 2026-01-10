@@ -1,4 +1,5 @@
 import { Client } from "@microsoft/microsoft-graph-client";
+import { type User } from "@microsoft/microsoft-graph-types";
 import { TokenCredentialAuthenticationProvider } from "@microsoft/microsoft-graph-client/authProviders/azureTokenCredentials";
 import { BaseQueryFn, createApi } from "@reduxjs/toolkit/query/react";
 
@@ -31,12 +32,20 @@ export const graphClientApi = createApi({
     GraphClientExtraOptions
   >,
   endpoints: (builder) => ({
-    getMe: builder.query<any, any>({
+    getMe: builder.query<User, void>({
       extraOptions: {
         scopes: ["User.Read"],
       },
       providesTags: ["Me"],
       query: () => async (client: Client) => await client.api("/me").get(),
+    }),
+    getMyPhoto: builder.query<string, void, Blob>({
+      extraOptions: {
+        scopes: ["User.Read"],
+      },
+      providesTags: ["Me"],
+      query: () => async (client: Client) => await client.api("/me/photo/$value").get(),
+      transformResponse: (response) => URL.createObjectURL(response),
     }),
   }),
   keepUnusedDataFor: 300,
@@ -44,4 +53,4 @@ export const graphClientApi = createApi({
   tagTypes: ["Me"],
 });
 
-export const { useGetMeQuery } = graphClientApi;
+export const { useGetMeQuery, useGetMyPhotoQuery } = graphClientApi;

@@ -18,6 +18,7 @@ import {
   Container,
   Flex,
   Group,
+  Loader,
   MantineProvider,
   NavLink,
 } from "@mantine/core";
@@ -27,7 +28,7 @@ import { useEffect, useRef } from "react";
 import { of, tap } from "rxjs";
 import { HostContextValue } from "../../shared/interfaces";
 import Sandbox from "./components/Sandbox";
-import { graphClientApi } from "./store";
+import { graphClientApi, useGetMyPhotoQuery } from "./store";
 import logoUrl from "/assets/logo.png";
 
 import "@mantine/core/styles.css";
@@ -38,15 +39,22 @@ const colorSchemeManager = localStorageColorSchemeManager({
 
 function App({ context }: { context: HostContextValue }) {
   const activeAccount = context.activeAccount;
+  const isSignedIn = context.isSignedIn;
   const isStoreConfigured = useRef(false);
   const [opened, { toggle }] = useDisclosure();
 
   if (!isStoreConfigured.current) {
-    context.store.setReducer(graphClientApi.reducerPath, graphClientApi.reducer);
+    context.store.setReducer(
+      graphClientApi.reducerPath,
+      graphClientApi.reducer
+    );
     context.store.addMiddleware(graphClientApi.middleware);
 
     isStoreConfigured.current = true;
   }
+
+  const { data: myPhotoData, isFetching: myPhotoIsFetching } =
+    useGetMyPhotoQuery(undefined, { skip: !isSignedIn });
 
   useEffect(() => {
     const logMessage = (message: string) => console.log(`Portal: "${message}"`);
@@ -95,10 +103,24 @@ function App({ context }: { context: HostContextValue }) {
                 <Group wrap="nowrap">
                   {context.isSignedIn ? (
                     <>
-                      <Avatar
-                        alt={activeAccount?.name || ""}
-                        src="avatar.png"
-                      />
+                      <Box pos="relative">
+                        {myPhotoIsFetching && (
+                          <Loader
+                            pos="absolute"
+                            style={{
+                              left: "50%",
+                              top: "50%",
+                              transform: "translate(-50%, -50%)",
+                              zIndex: 1,
+                            }}
+                          />
+                        )}
+                        <Avatar
+                          alt={activeAccount?.name}
+                          size="md"
+                          src={myPhotoData}
+                        />
+                      </Box>
                       <Button onClick={context.signOut} variant="default">
                         Sign Out
                       </Button>
