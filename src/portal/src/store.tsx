@@ -1,7 +1,5 @@
-import { TokenCredential } from "@azure/identity";
 import { Client } from "@microsoft/microsoft-graph-client";
 import { TokenCredentialAuthenticationProvider } from "@microsoft/microsoft-graph-client/authProviders/azureTokenCredentials";
-import { configureStore } from "@reduxjs/toolkit";
 import { BaseQueryFn, createApi } from "@reduxjs/toolkit/query/react";
 
 interface GraphClientExtraOptions {
@@ -43,24 +41,5 @@ export const graphClientApi = createApi({
   reducerPath: "api",
   tagTypes: [],
 });
-
-export const createAppStore = (tokenCredential: TokenCredential) =>
-  configureStore({
-    middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware({
-        thunk: {
-          extraArgument: {
-            tokenCredential: tokenCredential,
-          },
-        },
-      }).concat([graphClientApi.middleware] as const),
-    reducer: {
-      [graphClientApi.reducerPath]: graphClientApi.reducer,
-    },
-  });
-
-export type AppStore = ReturnType<typeof createAppStore>;
-export type AppDispatch = AppStore["dispatch"];
-export type RootState = ReturnType<AppStore["getState"]>;
 
 export const { useGetMeQuery } = graphClientApi;

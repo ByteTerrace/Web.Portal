@@ -1,6 +1,8 @@
 import { TokenCredential } from "@azure/identity";
 import { AccountInfo, PublicClientApplication } from "@azure/msal-browser";
+import { AddMiddleware, Dispatch, Reducer, UnknownAction } from "@reduxjs/toolkit";
 import React from "react";
+import { HostStore } from "./store";
 
 export type ServiceFactory<TServiceProvider, T> = (serviceProvider: TServiceProvider) => T;
 
@@ -10,6 +12,11 @@ export interface HostContextValue {
   serviceProvider: ServiceProvider<HostServiceProviders>;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
+  store: {
+    addMiddleware: AddMiddleware<any, Dispatch<UnknownAction>>;
+    setReducer: (key: string, reducer: Reducer) => void;
+    value: HostStore;
+  };
 }
 export interface HostProviderProperties {
   children: React.ReactNode;

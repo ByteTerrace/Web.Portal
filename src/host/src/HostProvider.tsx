@@ -4,11 +4,12 @@ import {
   InteractionRequiredAuthError,
 } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
-import { createContext } from "react";
+import { createContext, useRef } from "react";
 import {
   HostContextValue,
   HostProviderProperties,
 } from "../../shared/interfaces";
+import { createHostStore } from "../../shared/store";
 
 let isRedirecting = false;
 
@@ -67,12 +68,19 @@ export default function HostProvider({
 }: HostProviderProperties) {
   const { accounts, inProgress, instance } = useMsal();
   const publicClientApplication = instance as PublicClientApplication;
+  const tokenCredential = new PublicClientApplicationTokenCredential(publicClientApplication);
   const activeAccount = publicClientApplication.getActiveAccount();
+  const createStoreResult = useRef<ReturnType<typeof createHostStore>>(null);
+
+  if (!createStoreResult.current) {
+    createStoreResult.current = createHostStore(tokenCredential);
+  }
 
   serviceProvider.tryAdd("PublicClientApplication", () => publicClientApplication);
-  serviceProvider.tryAdd("TokenCredential", () => new PublicClientApplicationTokenCredential(publicClientApplication));
+  serviceProvider.tryAdd("TokenCredential", () => tokenCredential);
 
-  const result: HostContextValue = {
+  const { middleware, reducers, store } = createStoreResult.current;
+  const result: HostContextValue & { store: any } = {
     activeAccount: activeAccount,
     isSignedIn: "none" === inProgress && 0 < accounts.length,
     serviceProvider: serviceProvider,
@@ -84,6 +92,11 @@ export default function HostProvider({
       await publicClientApplication.logoutRedirect({
         logoutHint: activeAccount?.idTokenClaims?.login_hint,
       }),
+    store: {
+      addMiddleware: middleware.addMiddleware,
+      setReducer: reducers.set,
+      value: store,
+    },
   };
 
   return <HostContext.Provider value={result}>{children}</HostContext.Provider>;

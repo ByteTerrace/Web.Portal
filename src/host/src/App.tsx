@@ -1,7 +1,8 @@
 import { loadRemote } from "@module-federation/runtime";
 import { lazy, Suspense, useContext } from "react";
-import { HostContext } from "./HostProvider";
+import { Provider } from "react-redux";
 import { HostContextValue } from "../../shared/interfaces";
+import { HostContext } from "./HostProvider";
 
 const Portal = lazy(
   async () =>
@@ -17,9 +18,11 @@ function App() {
 
   return (
     <>
-      <Suspense fallback="loading...">
-        <Portal context={context} />
-      </Suspense>
+      <Provider store={context.store.value}>
+        <Suspense fallback="loading...">
+          <Portal context={context} />
+        </Suspense>
+      </Provider>
     </>
   );
 }

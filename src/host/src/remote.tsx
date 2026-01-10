@@ -65,6 +65,16 @@ export async function initializeModuleFederation(
         },
         version: "3.0.23",
       },
+      "@reduxjs/toolkit": {
+        scope: "default",
+        shareConfig: {
+          eager: true,
+          requiredVersion: "2.11.2",
+          singleton: true,
+          strictVersion: true,
+        },
+        version: "2.11.2",
+      },
       "@uidotdev/usehooks": {
         scope: "default",
         shareConfig: {
@@ -97,6 +107,16 @@ export async function initializeModuleFederation(
         },
         version: "19.2.3",
       },
+      "react-redux": {
+        scope: "default",
+        shareConfig: {
+          eager: false,
+          requiredVersion: "9.2.0",
+          singleton: true,
+          strictVersion: true,
+        },
+        version: "9.2.0",
+      },
       rxjs: {
         scope: "default",
         shareConfig: {
@@ -118,7 +138,9 @@ export async function initializeModuleFederation(
     const entryPath =
       manifest.metaData.remoteEntry.path ||
       `/${manifest.metaData.remoteEntry.name}`;
-    const requestIdParam = remote.requestId ? `?request-id=${remote.requestId}` : "";
+    const requestIdParam = remote.requestId
+      ? `?request-id=${remote.requestId}`
+      : "";
 
     return {
       alias: remote.name,

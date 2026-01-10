@@ -23,6 +23,7 @@
   },
   "include": [
     "../shared/interfaces.tsx",
+    "../shared/store.tsx",
     "src"
   ],
 }
