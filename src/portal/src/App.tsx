@@ -23,7 +23,7 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { RiHome9Fill } from "@remixicon/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Provider } from "react-redux";
 import { of, tap } from "rxjs";
 import { HostContextValue } from "../../shared/interfaces";
@@ -40,7 +40,12 @@ const colorSchemeManager = localStorageColorSchemeManager({
 function App({ context }: { context: HostContextValue }) {
   const activeAccount = context.activeAccount;
   const serviceProvider = context.serviceProvider;
+  const storeRef = useRef<ReturnType<typeof createAppStore>>(null);
   const [opened, { toggle }] = useDisclosure();
+
+  if (!storeRef.current) {
+    storeRef.current = createAppStore(serviceProvider.tryGet("TokenCredential")!);
+  }
 
   useEffect(() => {
     of("emit")
@@ -49,9 +54,7 @@ function App({ context }: { context: HostContextValue }) {
   }, []);
 
   return (
-    <Provider
-      store={createAppStore(serviceProvider.tryGet("TokenCredential")!)}
-    >
+    <Provider store={storeRef.current}>
       <MantineProvider
         colorSchemeManager={colorSchemeManager}
         defaultColorScheme={"auto"}
