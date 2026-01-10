@@ -23,7 +23,7 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { RiHome9Fill } from "@remixicon/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { of, tap } from "rxjs";
 import { HostContextValue } from "../../shared/interfaces";
 import Sandbox from "./components/Sandbox";
@@ -38,10 +38,15 @@ const colorSchemeManager = localStorageColorSchemeManager({
 
 function App({ context }: { context: HostContextValue }) {
   const activeAccount = context.activeAccount;
+  const isStoreConfigured = useRef(false);
   const [opened, { toggle }] = useDisclosure();
 
-  context.store.setReducer(graphClientApi.reducerPath, graphClientApi.reducer);
-  context.store.addMiddleware(graphClientApi.middleware);
+  if (!isStoreConfigured.current) {
+    context.store.setReducer(graphClientApi.reducerPath, graphClientApi.reducer);
+    context.store.addMiddleware(graphClientApi.middleware);
+
+    isStoreConfigured.current = true;
+  }
 
   useEffect(() => {
     of("emit")
