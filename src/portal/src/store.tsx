@@ -35,11 +35,13 @@ export const graphClientApi = createApi({
       extraOptions: {
         scopes: ["User.Read"],
       },
+      providesTags: ["Me"],
       query: () => async (client: Client) => await client.api("/me").get(),
     }),
   }),
+  keepUnusedDataFor: 300,
   reducerPath: "api",
-  tagTypes: [],
+  tagTypes: ["Me"],
 });
 
 export const { useGetMeQuery } = graphClientApi;
