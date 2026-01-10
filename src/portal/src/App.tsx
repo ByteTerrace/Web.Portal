@@ -49,8 +49,10 @@ function App({ context }: { context: HostContextValue }) {
   }
 
   useEffect(() => {
-    of("emit")
-      .pipe(tap(() => console.log('Portal: "Hello world!"')))
+    const logMessage = (message: string) => console.log(`Portal: "${message}"`);
+
+    of("Hello world!")
+      .pipe(tap(logMessage))
       .subscribe();
   }, []);
 
