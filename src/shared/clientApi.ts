@@ -6,6 +6,18 @@ export type RequestFunction<TArgs, TResponse> = (
     signal: AbortSignal;
   }
 ) => Promise<RequestResult<TResponse>>;
+export type RequestDefinitionMap = Record<string, RequestDefinition<any, any>>;
+export type RequestListener<TResponse> = (
+  state: RequestState<TResponse>
+) => void | Promise<void>;
+export type RequestStatus = "error" | "idle" | "loading" | "success";
+export type TypedApiClient<T extends RequestDefinitionMap> = ApiClient & {
+  [K in keyof T]: T[K] extends RequestDefinition<infer TArgs, infer TResponse>
+    ? (args: TArgs, timeout?: number) => RequestController<TArgs, TResponse>
+    : never;
+};
+export type UnsubscribeFunction = () => void;
+
 export interface RequestDefinition<TArgs, TResponse> {
   enableAutoRefresh?: boolean;
   keySelector?: (args: TArgs) => string;
@@ -13,12 +25,6 @@ export interface RequestDefinition<TArgs, TResponse> {
   shouldRetry?: (attempt: number, error: unknown) => boolean | Promise<boolean>;
   staleRequestTimeout?: number;
 }
-export type RequestListener<TResponse> = (
-  state: RequestState<TResponse>
-) => void | Promise<void>;
-export type RequestStatus = "error" | "idle" | "loading" | "success";
-export type UnsubscribeFunction = () => void;
-
 export interface RequestResult<TResponse> {
   onDispose?: DisposeFunction;
   response: TResponse;
@@ -92,6 +98,17 @@ export class ApiClient {
           )}`
       )
       .join(",")}}`;
+  }
+
+  static create<T extends RequestDefinitionMap>(definitions: T): TypedApiClient<T> {
+    const client = new ApiClient() as TypedApiClient<T>;
+
+    for (const [name, definition] of Object.entries(definitions)) {
+      (client as any)[name] = (args: any, timeout?: number) =>
+        client.getOrAdd(definition, args, timeout);
+    }
+
+    return client;
   }
 
   private requestDefinitionCache = new WeakMap<

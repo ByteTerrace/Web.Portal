@@ -28,8 +28,9 @@
     "useDefineForClassFields": true,
   },
   "include": [
+    "../shared/clientApi.ts",
     "../shared/interfaces.tsx",
     "../shared/store.tsx",
-    "src"
+    "src",
   ],
 }
