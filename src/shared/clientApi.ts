@@ -19,6 +19,7 @@ export type TypedApiClient<T extends RequestDefinitionMap> = ApiClient & {
 export type UnsubscribeFunction = () => void;
 
 export interface RequestDefinition<TArgs, TResponse> {
+  disposeTimeout?: number;
   enableAutoRefresh?: boolean;
   keySelector?: (args: TArgs) => string;
   requestFunction: RequestFunction<TArgs, TResponse>;
@@ -104,8 +105,8 @@ export class ApiClient {
     const client = new ApiClient() as TypedApiClient<T>;
 
     for (const [name, definition] of Object.entries(definitions)) {
-      (client as any)[name] = (args: any, timeout?: number) =>
-        client.getOrAdd(definition, args, timeout);
+      (client as any)[name] = (args: any) =>
+        client.getOrAdd(definition, args);
     }
 
     return client;
@@ -118,8 +119,7 @@ export class ApiClient {
 
   getOrAdd<TArgs, TResponse>(
     definition: RequestDefinition<TArgs, TResponse>,
-    args: TArgs,
-    timeout?: number
+    args: TArgs
   ): RequestController<TArgs, TResponse> {
     let cache = this.requestDefinitionCache.get(definition);
 
@@ -139,8 +139,7 @@ export class ApiClient {
         args,
         () => {
           cache!.delete(argsKey);
-        },
-        timeout
+        }
       );
       cache.set(argsKey, request);
     }
@@ -166,8 +165,7 @@ export class RequestController<TArgs, TResponse> {
   constructor(
     private readonly definition: RequestDefinition<TArgs, TResponse>,
     private readonly args: TArgs,
-    private readonly onDispose?: () => void,
-    private readonly timeout?: number
+    private readonly onDispose?: () => void
   ) {
     this.disposeTimer = this.createDisposeTimer();
     this.fetch().catch((e) =>
@@ -206,7 +204,7 @@ export class RequestController<TArgs, TResponse> {
       if (!this.isDisposed && !this.hasReferences) {
         this.dispose();
       }
-    }, this.timeout ?? 17000);
+    }, this.definition.disposeTimeout ?? 17000);
   }
   private dispose() {
     this.clearAllTimers();

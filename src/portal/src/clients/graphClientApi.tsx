@@ -8,48 +8,46 @@ import {
   RequestDefinition,
 } from "../../../shared/clientApi";
 
-interface GraphRequestArgs<TResult> {
+interface GraphRequestDefinition<TResult> {
   enableAutoRefresh?: boolean;
   endpoint: string;
   onDispose?: (result: TResult) => void;
   scopes: string[];
   sendRequest: (request: GraphRequest) => Promise<TResult>;
   staleRequestTimeout?: number;
-}
-interface GraphRequestDefinition<TResult> extends GraphRequestArgs<TResult> {
-  tokenCredential: TokenCredential;
+  tokenCredential?: TokenCredential;
 }
 
-type GraphDefinitionMap = Record<string, GraphRequestArgs<any>>;
-type TypedGraphClient<T extends GraphDefinitionMap> = {
-  [K in keyof T]: T[K] extends GraphRequestArgs<infer TResult>
-    ? (
-        timeout?: number
-      ) => RequestController<GraphRequestDefinition<TResult>, TResult>
+type GraphRequestMap = Record<string, GraphRequestDefinition<any>>;
+type TypedGraphClient<T extends GraphRequestMap> = {
+  [K in keyof T]: T[K] extends GraphRequestDefinition<infer TResult>
+    ? () => RequestController<void, TResult>
     : never;
 };
 
 class GraphClientApi {
   private static buildRequest<TResult>(
-    definition: GraphRequestArgs<TResult>,
-    tokenCredential: TokenCredential
-  ): RequestDefinition<GraphRequestDefinition<TResult>, TResult> {
+    definition: GraphRequestDefinition<TResult>
+  ): RequestDefinition<void, TResult> {
     return {
       enableAutoRefresh: definition.enableAutoRefresh,
-      keySelector: (args) => `${args.endpoint}|${args.scopes.join(",")}`,
-      requestFunction: async (args) => {
+      keySelector: () =>
+        `${definition.endpoint}|${definition.scopes.join(",")}`,
+      requestFunction: async () => {
         const client = Client.initWithMiddleware({
           authProvider: new TokenCredentialAuthenticationProvider(
-            tokenCredential,
-            { scopes: args.scopes }
+            definition.tokenCredential!,
+            { scopes: definition.scopes }
           ),
         });
-        const response = await args.sendRequest(client.api(args.endpoint));
+        const response = await definition.sendRequest(
+          client.api(definition.endpoint)
+        );
 
         return {
           response,
-          onDispose: args.onDispose
-            ? () => args.onDispose!(response)
+          onDispose: definition.onDispose
+            ? () => definition.onDispose!(response)
             : undefined,
         };
       },
@@ -57,25 +55,21 @@ class GraphClientApi {
     };
   }
 
-  static create<T extends GraphDefinitionMap>(
-    tokenCredential: TokenCredential,
-    definitions: T
+  static create<T extends GraphRequestMap>(
+    requestMap: T,
+    tokenCredential: TokenCredential
   ): TypedGraphClient<T> {
     const apiClient = new ApiClient();
     const client = {} as TypedGraphClient<T>;
 
-    for (const [name, graphDefinition] of Object.entries(definitions)) {
-      const requestDefinition = GraphClientApi.buildRequest(
-        graphDefinition,
-        tokenCredential
-      );
+    for (const [name, definition] of Object.entries(requestMap)) {
+      const requestDefinition = GraphClientApi.buildRequest({
+        tokenCredential,
+        ...definition,
+      });
 
-      (client as any)[name] = (timeout?: number) =>
-        apiClient.getOrAdd(
-          requestDefinition,
-          { ...graphDefinition, tokenCredential },
-          timeout
-        );
+      (client as any)[name] = () =>
+        apiClient.getOrAdd(requestDefinition, undefined!);
     }
 
     return client;
@@ -83,21 +77,25 @@ class GraphClientApi {
 }
 
 export const createGraphClient = (tokenCredential: TokenCredential) =>
-  GraphClientApi.create(tokenCredential, {
-    getMe: {
-      enableAutoRefresh: true,
-      endpoint: "/me",
-      scopes: ["User.Read"],
-      sendRequest: (request) => request.get() as Promise<User>,
-      staleRequestTimeout: 1000 * 60 * 15,
+  GraphClientApi.create(
+    {
+      getMe: {
+        enableAutoRefresh: true,
+        endpoint: "/me",
+        scopes: ["User.Read"],
+        sendRequest: (request) =>
+          request.get() as Promise<User>,
+        staleRequestTimeout: 1000 * 60 * 15,
+      },
+      getMyPhoto: {
+        enableAutoRefresh: true,
+        endpoint: "/me/photo/$value",
+        onDispose: URL.revokeObjectURL,
+        scopes: ["User.Read"],
+        sendRequest: (request) =>
+          request.get().then(URL.createObjectURL) as Promise<string>,
+        staleRequestTimeout: 1000 * 60 * 15,
+      },
     },
-    getMyPhoto: {
-      enableAutoRefresh: true,
-      endpoint: "/me/photo/$value",
-      onDispose: URL.revokeObjectURL,
-      scopes: ["User.Read"],
-      sendRequest: (request) =>
-        request.get().then(URL.createObjectURL) as Promise<string>,
-      staleRequestTimeout: 1000 * 60 * 15,
-    },
-  });
+    tokenCredential
+  );
