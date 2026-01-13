@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useGraphClient } from "../apis/GraphClientProvider";
+import { useGraphClient } from "../clients/GraphClientProvider";
 
 export default function Sandbox() {
   const graphClient = useGraphClient();

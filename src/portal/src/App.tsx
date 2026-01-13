@@ -27,8 +27,8 @@ import { RiHome9Fill } from "@remixicon/react";
 import { useEffect, useMemo } from "react";
 import { of, tap } from "rxjs";
 import { HostContextValue } from "../../shared/interfaces";
-import { createGraphClient } from "./apis/graphClientApi";
-import GraphClientProvider from "./apis/GraphClientProvider";
+import { createGraphClient } from "./clients/graphClientApi";
+import GraphClientProvider from "./clients/GraphClientProvider";
 import Sandbox from "./components/Sandbox";
 import logoUrl from "/assets/logo.png";
 
