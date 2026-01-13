@@ -1,5 +1,5 @@
 import { TokenCredential } from "@azure/identity";
-import { AccountInfo, PublicClientApplication } from "@azure/msal-browser";
+import { AccountInfo } from "@azure/msal-browser";
 import { AddMiddleware, Dispatch, Reducer, UnknownAction } from "@reduxjs/toolkit";
 import React from "react";
 import { HostStore } from "./store";
@@ -24,8 +24,7 @@ export interface HostProviderProperties {
   signInScopes: string[];
 }
 export interface HostServiceProviders {
-  PublicClientApplication: PublicClientApplication;
-  TokenCredential: TokenCredential;
+  tokenCredential: TokenCredential;
 }
 export interface ServiceProvider<TServiceMap extends object = Record<string, unknown>> {
   tryAdd<TName extends Extract<keyof TServiceMap, string>>(name: TName, factory: ServiceFactory<this, TServiceMap[TName]>): boolean;

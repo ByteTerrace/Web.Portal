@@ -76,8 +76,7 @@ export default function HostProvider({
     createStoreResult.current = createHostStore(tokenCredential);
   }
 
-  serviceProvider.tryAdd("PublicClientApplication", () => publicClientApplication);
-  serviceProvider.tryAdd("TokenCredential", () => tokenCredential);
+  serviceProvider.tryAdd("tokenCredential", () => tokenCredential);
 
   const { middleware, reducers, store } = createStoreResult.current;
   const result: HostContextValue & { store: any } = {

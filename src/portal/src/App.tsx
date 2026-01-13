@@ -27,8 +27,9 @@ import { RiHome9Fill } from "@remixicon/react";
 import { useEffect, useRef } from "react";
 import { of, tap } from "rxjs";
 import { HostContextValue } from "../../shared/interfaces";
+import { blobClientApi } from "./apis/blobClientApi";
+import { graphClientApi, useGetMyPhotoQuery } from "./apis/graphClientApi";
 import Sandbox from "./components/Sandbox";
-import { graphClientApi, useGetMyPhotoQuery } from "./store";
 import logoUrl from "/assets/logo.png";
 
 import "@mantine/core/styles.css";
@@ -44,6 +45,11 @@ function App({ context }: { context: HostContextValue }) {
   const [opened, { toggle }] = useDisclosure();
 
   if (!isStoreConfigured.current) {
+    context.store.setReducer(
+      blobClientApi.reducerPath,
+      blobClientApi.reducer
+    );
+    context.store.addMiddleware(blobClientApi.middleware);
     context.store.setReducer(
       graphClientApi.reducerPath,
       graphClientApi.reducer

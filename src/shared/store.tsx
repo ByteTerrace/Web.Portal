@@ -4,6 +4,7 @@ import {
   configureStore,
   createSlice,
   Reducer,
+  ThunkDispatch,
 } from "@reduxjs/toolkit";
 import { createDynamicMiddleware } from "@reduxjs/toolkit/react";
 
@@ -51,3 +52,8 @@ export const createHostStore = (tokenCredential: TokenCredential) => {
 export type HostDispatch = HostStore["dispatch"];
 export type HostState = ReturnType<HostStore["getState"]>;
 export type HostStore = ReturnType<typeof createHostStore>["store"];
+export type HostThunkExtra = HostStore extends {
+  dispatch: ThunkDispatch<any, infer E, any>;
+}
+  ? E
+  : never;
