@@ -1,48 +1,41 @@
-import { TokenCredential } from "@azure/identity";
-import { BlobClient, BlobServiceClient } from "@azure/storage-blob";
-
+import {
+  BlobClient,
+  BlobDownloadOptions,
+  BlobGetPropertiesOptions,
+  BlobServiceClient,
+  BlobSetTierOptions,
+} from "@azure/storage-blob";
 import {
   ApiClient,
   RequestController,
   RequestDefinition,
 } from "../../../shared/clientApi";
 
-interface BlobRequestArgs {
-  blobPath: string;
-  containerName: string;
-  endpoint: URL;
-}
-interface BlobRequestDefinition<TResult> {
+interface BlobRequestDefinition<TResult, TArgs = void> {
+  blobClient?: BlobClient;
   onDispose?: (result: TResult) => void;
-  sendRequest: (request: BlobClient) => Promise<TResult>;
-  tokenCredential?: TokenCredential;
+  sendRequest: (client: BlobClient, args: TArgs) => Promise<TResult>;
 }
 
-type BlobRequestMap = Record<string, BlobRequestDefinition<any>>;
+type BlobRequestMap = Record<string, BlobRequestDefinition<any, any>>;
 type TypedBlobClient<T extends BlobRequestMap> = {
-  [K in keyof T]: T[K] extends BlobRequestDefinition<infer TResult>
-    ? (args: BlobRequestArgs) => RequestController<BlobRequestArgs, TResult>
+  [K in keyof T]: T[K] extends BlobRequestDefinition<infer TResult, infer TArgs>
+    ? (args?: TArgs) => RequestController<TArgs, TResult>
     : never;
 };
 
 class BlobClientApi {
-  private static buildRequest<TResult>(
-    definition: BlobRequestDefinition<TResult>
-  ): RequestDefinition<BlobRequestArgs, TResult> {
+  private static buildRequest<TArgs, TResult>(
+    blobClient: BlobClient,
+    definition: BlobRequestDefinition<TResult, TArgs>
+  ): RequestDefinition<any, TResult> {
+    const { url } = blobClient;
+
     return {
       enableAutoRefresh: false,
-      keySelector: (args) =>
-        `${args.endpoint.toString()}|${args.containerName}|${args.blobPath}`,
+      keySelector: () => url,
       requestFunction: async (args) => {
-        const serviceClient = new BlobServiceClient(
-          args.endpoint.origin,
-          definition.tokenCredential
-        );
-        const containerClient = serviceClient.getContainerClient(
-          args.containerName
-        );
-        const blobClient = containerClient.getBlobClient(args.blobPath);
-        const response = await definition.sendRequest(blobClient);
+        const response = await definition.sendRequest(blobClient, args);
 
         return {
           response,
@@ -56,19 +49,19 @@ class BlobClientApi {
   }
 
   static create<T extends BlobRequestMap>(
-    requestMap: T,
-    tokenCredential: TokenCredential
+    blobClient: BlobClient,
+    requestMap: T
   ): TypedBlobClient<T> {
     const apiClient = new ApiClient();
     const client = {} as TypedBlobClient<T>;
 
     for (const [name, definition] of Object.entries(requestMap)) {
-      const requestDefinition = BlobClientApi.buildRequest({
-        tokenCredential,
-        ...definition,
-      });
+      const requestDefinition = BlobClientApi.buildRequest(
+        blobClient,
+        definition
+      );
 
-      (client as any)[name] = (args: BlobRequestArgs) =>
+      (client as any)[name] = (args: any) =>
         apiClient.getOrAdd(requestDefinition, args);
     }
 
@@ -76,15 +69,41 @@ class BlobClientApi {
   }
 }
 
-export const createBlobClient = (tokenCredential: TokenCredential) =>
-  BlobClientApi.create(
-    {
-      downloadBlob: {
-        sendRequest: (blobClient) => blobClient.download(),
-      },
-      getProperties: {
-        sendRequest: (blobClient) => blobClient.getProperties(),
+export const createBlobClient = (
+  blobPath: string,
+  containerName: string,
+  serviceClient: BlobServiceClient
+) => {
+  const containerClient = serviceClient.getContainerClient(containerName);
+  const blobClient = containerClient.getBlobClient(blobPath);
+
+  return BlobClientApi.create(blobClient, {
+    download: {
+      sendRequest: (
+        blobClient,
+        options?: {
+          count?: number;
+          offset?: number;
+          options?: BlobDownloadOptions;
+        }
+      ) => {
+        const { count, offset, options: downloadOptions } = options || {};
+
+        return blobClient.download(offset, count, downloadOptions);
       },
     },
-    tokenCredential
-  );
+    getProperties: {
+      sendRequest: (blobClient, options?: BlobGetPropertiesOptions) =>
+        blobClient.getProperties(options),
+    },
+    setAccessTier: {
+      sendRequest: (
+        blobClient,
+        options: {
+          options?: BlobSetTierOptions;
+          tier: "Archive" | "Cool" | "Hot";
+        }
+      ) => blobClient.setAccessTier(options.tier, options.options),
+    },
+  });
+};

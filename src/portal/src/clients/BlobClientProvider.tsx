@@ -1,30 +1,20 @@
-import { createContext, useContext } from "react";
 import { createBlobClient } from "./blobClientApi";
+import { TokenCredential } from "@azure/identity";
+import { BlobServiceClient } from "@azure/storage-blob";
 
-type BlobClientProviderProperties = {
-  blobClient: ReturnType<typeof createBlobClient>;
-  children: React.ReactNode;
-};
-
-const BlobClientContext = createContext<ReturnType<typeof createBlobClient>>(undefined!);
-
-export function useBlobClient() {
-  const context = useContext(BlobClientContext);
-
-  if (!context) {
-    throw new Error("useBlobClient must be used within a BlobClientProvider.");
-  }
-
-  return context;
+interface UseBlobClientOptions {
+  blobPath: string;
+  containerName: string;
+  endpoint: string;
+  tokenCredential: TokenCredential;
 }
 
-export default function BlobClientProvider({
-  blobClient,
-  children,
-}: BlobClientProviderProperties) {
-  return (
-    <BlobClientContext.Provider value={blobClient}>
-      {children}
-    </BlobClientContext.Provider>
+export function useBlobClient(options: UseBlobClientOptions) {
+  const { blobPath, containerName, endpoint, tokenCredential } = options;
+
+  return createBlobClient(
+    blobPath,
+    containerName,
+    new BlobServiceClient(endpoint, tokenCredential)
   );
 }
